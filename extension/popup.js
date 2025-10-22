@@ -48,26 +48,82 @@
       }
 
       // Export functionality
-      exportBtn.addEventListener('click', () => {
-        const report = {
-          url: latestData.url,
-          timestamp: new Date(latestData.timestamp).toISOString(),
-          thirdPartyDomains: domains,
-          inlineEvalPatterns: evalPatterns,
-          summary: {
-            totalThirdPartyDomains: domains.length,
-            totalEvalPatterns: evalPatterns.length
-          }
-        };
+      exportBtn.addEventListener('click', async () => {
+        try {
+          // Get browser info
+          const browserInfo = navigator.userAgent;
+          const browserName = browserInfo.includes('Chrome') ? 'Chrome' : 
+                             browserInfo.includes('Firefox') ? 'Firefox' : 
+                             browserInfo.includes('Edge') ? 'Edge' : 'Unknown';
+          
+          // Get extension version from manifest
+          const manifest = chrome.runtime.getManifest();
+          
+          // Format timestamp for filename (YYYY-MM-DD)
+          const date = new Date(latestData.timestamp);
+          const dateStr = date.toISOString().split('T')[0];
+          
+          // Build comprehensive report
+          const report = {
+            metadata: {
+              generatedAt: new Date().toISOString(),
+              extensionVersion: manifest.version,
+              extensionName: manifest.name,
+              browserName: browserName,
+              browserVersion: browserInfo.match(/Chrome\/(\d+)/)?.[1] || 
+                            browserInfo.match(/Firefox\/(\d+)/)?.[1] || 
+                            browserInfo.match(/Edge\/(\d+)/)?.[1] || 'Unknown'
+            },
+            analysis: {
+              url: latestData.url,
+              analyzedAt: new Date(latestData.timestamp).toISOString(),
+              thirdPartyDomains: domains,
+              inlineEvalPatterns: evalPatterns,
+              fingerprintingAPIs: latestData.fingerprintingAPIs || []
+            },
+            summary: {
+              totalThirdPartyDomains: domains.length,
+              totalEvalPatterns: evalPatterns.length,
+              totalFingerprintingDetections: (latestData.fingerprintingAPIs || []).length,
+              privacyScore: calculatePrivacyScore(domains.length, evalPatterns.length, (latestData.fingerprintingAPIs || []).length)
+            }
+          };
 
-        const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `privacy-report-${Date.now()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
+          // Create and download JSON file
+          const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `privacy-report-${dateStr}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          
+          // Show success feedback
+          exportBtn.textContent = '✓ Exported!';
+          exportBtn.style.background = '#4CAF50';
+          setTimeout(() => {
+            exportBtn.textContent = '📥 Export JSON Report';
+            exportBtn.style.background = '';
+          }, 2000);
+        } catch (error) {
+          console.error('Export failed:', error);
+          exportBtn.textContent = '✗ Export Failed';
+          exportBtn.style.background = '#f44336';
+          setTimeout(() => {
+            exportBtn.textContent = '📥 Export JSON Report';
+            exportBtn.style.background = '';
+          }, 2000);
+        }
       });
+      
+      // Calculate privacy score (0-100, higher is better)
+      function calculatePrivacyScore(trackers, evals, fingerprints) {
+        const baseScore = 100;
+        const trackerPenalty = Math.min(trackers * 5, 50);
+        const evalPenalty = Math.min(evals * 10, 30);
+        const fingerprintPenalty = Math.min(fingerprints * 8, 20);
+        return Math.max(0, baseScore - trackerPenalty - evalPenalty - fingerprintPenalty);
+      }
     }
   );
 })();
