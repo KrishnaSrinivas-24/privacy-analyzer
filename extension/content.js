@@ -174,6 +174,7 @@
   // Run detection
   const thirdPartyDomains = detectThirdPartyScripts();
   const inlineEvalPatterns = detectInlineScripts();
+  const fingerprintingAPIs = detectCanvasFingerprinting();
 
   // Send results to background script
   chrome.runtime.sendMessage({
@@ -182,9 +183,89 @@
       url: window.location.href,
       thirdPartyDomains,
       inlineEvalPatterns,
+      fingerprintingAPIs,
       timestamp: Date.now()
     }
   });
 
-  console.log('Privacy Analyzer: detected', thirdPartyDomains.length, 'third-party domains');
+  console.log('Privacy Analyzer: detected', thirdPartyDomains.length, 'third-party domains,', fingerprintingAPIs.length, 'fingerprinting APIs');
 })();
+
+/**
+ * Detect canvas fingerprinting and other fingerprinting techniques
+ * @returns {Array<Object>} Array of detected fingerprinting attempts
+ */
+function detectCanvasFingerprinting() {
+  const detections = [];
+
+  // Detect canvas elements (potential fingerprinting)
+  const canvases = document.querySelectorAll('canvas');
+  canvases.forEach((canvas, index) => {
+    // Check if canvas is hidden or very small (common for fingerprinting)
+    const rect = canvas.getBoundingClientRect();
+    const isHidden = canvas.offsetParent === null || 
+                    (rect.width === 0 && rect.height === 0) ||
+                    canvas.style.display === 'none';
+    const isSmall = rect.width * rect.height < 300; // Small canvas often used for fingerprinting
+
+    if (isHidden || isSmall) {
+      detections.push({
+        type: 'canvas.suspicious_element',
+        details: `Canvas #${index}: ${rect.width}x${rect.height}, hidden: ${isHidden}`,
+        severity: isHidden ? 'high' : 'medium'
+      });
+    }
+  });
+
+  // Scan scripts for canvas fingerprinting patterns
+  const inlineScripts = document.querySelectorAll('script:not([src])');
+  inlineScripts.forEach((script) => {
+    const code = script.textContent || '';
+    
+    // Check for toDataURL (common fingerprinting method)
+    if (/\.toDataURL\s*\(/.test(code)) {
+      detections.push({
+        type: 'canvas.toDataURL',
+        details: 'Canvas toDataURL() call detected',
+        severity: 'high'
+      });
+    }
+    
+    // Check for getImageData (can extract canvas data)
+    if (/\.getImageData\s*\(/.test(code)) {
+      detections.push({
+        type: 'canvas.getImageData',
+        details: 'Canvas getImageData() call detected',
+        severity: 'high'
+      });
+    }
+    
+    // Check for WebGL fingerprinting
+    if (/getContext\s*\(\s*['"]webgl['"]/.test(code) || /getContext\s*\(\s*['"]experimental-webgl['"]/.test(code)) {
+      detections.push({
+        type: 'webgl.fingerprinting',
+        details: 'WebGL context creation detected',
+        severity: 'medium'
+      });
+    }
+    
+    // Check for other fingerprinting APIs
+    if (/navigator\.plugins/.test(code)) {
+      detections.push({
+        type: 'navigator.plugins',
+        details: 'Navigator plugins enumeration detected',
+        severity: 'medium'
+      });
+    }
+    
+    if (/screen\.(width|height|colorDepth|pixelDepth)/.test(code)) {
+      detections.push({
+        type: 'screen.fingerprinting',
+        details: 'Screen properties access detected',
+        severity: 'low'
+      });
+    }
+  });
+
+  return detections;
+}

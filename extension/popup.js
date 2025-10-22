@@ -4,6 +4,7 @@
 
   const trackerList = document.getElementById('trackerList');
   const evalCount = document.getElementById('evalCount');
+  const fingerprintList = document.getElementById('fingerprintList');
   const exportBtn = document.getElementById('exportBtn');
 
   // Get current tab
@@ -25,6 +26,7 @@
       const latestData = trackers[trackers.length - 1];
       const domains = latestData.thirdPartyDomains || [];
       const evalPatterns = latestData.inlineEvalPatterns || [];
+      const fingerprinting = latestData.fingerprintingAPIs || [];
 
       // Display top 3 third-party domains
       if (domains.length === 0) {
@@ -47,6 +49,23 @@
         evalCount.innerHTML = `<span style="color: #FF9800; font-weight: 500;">⚠ ${evalPatterns.length} inline eval pattern(s) detected</span>`;
       }
 
+      // Display canvas fingerprinting detections
+      if (fingerprinting.length === 0) {
+        fingerprintList.innerHTML = '<li class="tracker-item no-trackers">✓ No canvas fingerprinting detected</li>';
+      } else {
+        const top3Fingerprints = fingerprinting.slice(0, 3);
+        fingerprintList.innerHTML = top3Fingerprints
+          .map(fp => {
+            const icon = fp.severity === 'high' ? '🚨' : fp.severity === 'medium' ? '⚠️' : 'ℹ️';
+            return `<li class="tracker-item">${icon} ${fp.type}: ${fp.details}</li>`;
+          })
+          .join('');
+        
+        if (fingerprinting.length > 3) {
+          fingerprintList.innerHTML += `<li class="tracker-item" style="font-style: italic;">... and ${fingerprinting.length - 3} more</li>`;
+        }
+      }
+
       // Export functionality
       exportBtn.addEventListener('click', () => {
         const report = {
@@ -54,9 +73,11 @@
           timestamp: new Date(latestData.timestamp).toISOString(),
           thirdPartyDomains: domains,
           inlineEvalPatterns: evalPatterns,
+          fingerprintingAPIs: fingerprinting,
           summary: {
             totalThirdPartyDomains: domains.length,
-            totalEvalPatterns: evalPatterns.length
+            totalEvalPatterns: evalPatterns.length,
+            totalFingerprintingAPIs: fingerprinting.length
           }
         };
 

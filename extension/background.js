@@ -11,7 +11,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (!trackerDomains.has(tabId)) {
         trackerDomains.set(tabId, []);
       }
-      trackerDomains.get(tabId).push(message.data);
+      // Ensure fingerprintingAPIs field exists for backwards compatibility
+      const data = {
+        ...message.data,
+        fingerprintingAPIs: message.data.fingerprintingAPIs || []
+      };
+      trackerDomains.get(tabId).push(data);
     }
   } else if (message.type === 'GET_TRACKERS') {
     const tabId = message.tabId;
