@@ -41,6 +41,35 @@
       color: #4CAF50;
       font-weight: 500;
     }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .badge-count {
+      background: #E3F2FD;
+      color: #1976D2;
+    }
+    .show-all-btn {
+      display: inline-block;
+      padding: 4px 12px;
+      background: transparent;
+      color: #2196F3;
+      border: 1px solid #2196F3;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+    .show-all-btn:hover {
+      background: #E3F2FD;
+    }
+    .hidden {
+      display: none;
+    }
     .button {
       padding: 8px 16px;
       background: #2196F3;
@@ -68,10 +97,14 @@
   <h1>🔒 Privacy Analyzer</h1>
   
   <div class="section">
-    <div class="section-title">Top Third-Party Domains:</div>
+    <div class="section-title">
+      Top Third-Party Domains
+      <span class="badge badge-count" id="trackerBadge">0</span>
+    </div>
     <ul class="tracker-list" id="trackerList">
       <li class="tracker-item">Loading...</li>
     </ul>
+    <button class="show-all-btn hidden" id="showAllBtn">Show All</button>
   </div>
 
   <div class="section">

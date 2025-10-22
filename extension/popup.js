@@ -3,8 +3,13 @@
   'use strict';
 
   const trackerList = document.getElementById('trackerList');
+  const trackerBadge = document.getElementById('trackerBadge');
+  const showAllBtn = document.getElementById('showAllBtn');
   const evalCount = document.getElementById('evalCount');
   const exportBtn = document.getElementById('exportBtn');
+  
+  let allDomains = [];
+  let showingAll = false;
 
   // Get current tab
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -26,19 +31,41 @@
       const domains = latestData.thirdPartyDomains || [];
       const evalPatterns = latestData.inlineEvalPatterns || [];
 
+      // Store all domains for "Show all" functionality
+      allDomains = domains;
+      
+      // Update badge count
+      trackerBadge.textContent = domains.length;
+      
       // Display top 3 third-party domains
-      if (domains.length === 0) {
-        trackerList.innerHTML = '<li class="tracker-item no-trackers">✓ No third-party domains detected</li>';
-      } else {
-        const top3 = domains.slice(0, 3);
-        trackerList.innerHTML = top3
-          .map(domain => `<li class="tracker-item">📡 ${domain}</li>`)
-          .join('');
-        
-        if (domains.length > 3) {
-          trackerList.innerHTML += `<li class="tracker-item" style="font-style: italic;">... and ${domains.length - 3} more</li>`;
+      function renderDomains(showAll = false) {
+        if (domains.length === 0) {
+          trackerList.innerHTML = '<li class="tracker-item no-trackers">✓ No third-party domains detected</li>';
+          showAllBtn.classList.add('hidden');
+        } else {
+          const domainsToShow = showAll ? domains : domains.slice(0, 3);
+          trackerList.innerHTML = domainsToShow
+            .map(domain => `<li class="tracker-item">📡 ${domain}</li>`)
+            .join('');
+          
+          // Show "Show all" button if there are more than 3 domains
+          if (domains.length > 3) {
+            showAllBtn.classList.remove('hidden');
+            showAllBtn.textContent = showAll ? 'Show Less' : `Show All (${domains.length})`;
+          } else {
+            showAllBtn.classList.add('hidden');
+          }
         }
       }
+      
+      // Initial render (top 3)
+      renderDomains(false);
+      
+      // Toggle show all/less
+      showAllBtn.addEventListener('click', () => {
+        showingAll = !showingAll;
+        renderDomains(showingAll);
+      });
 
       // Display eval pattern count
       if (evalPatterns.length === 0) {
