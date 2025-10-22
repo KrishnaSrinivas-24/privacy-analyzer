@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Background circle -->
+  <circle cx="64" cy="64" r="60" fill="#2196F3"/>
+  
+  <!-- Shield shape for privacy -->
+  <path d="M 64 20 L 44 28 L 44 52 Q 44 76 64 96 Q 84 76 84 52 L 84 28 Z" 
+        fill="white" stroke="white" stroke-width="2"/>
+  
+  <!-- Magnifying glass handle -->
+  <rect x="70" y="78" width="4" height="24" fill="#4CAF50" 
+        transform="rotate(45 72 90)"/>
+  
+  <!-- Magnifying glass lens -->
+  <circle cx="58" cy="64" r="16" fill="none" stroke="#4CAF50" stroke-width="4"/>
+  
+  <!-- Privacy eye with slash (inside lens) -->
+  <ellipse cx="58" cy="64" rx="8" ry="5" fill="#2196F3"/>
+  <line x1="52" y1="61" x2="64" y2="67" stroke="#f44336" stroke-width="2" stroke-linecap="round"/>
+</svg>
