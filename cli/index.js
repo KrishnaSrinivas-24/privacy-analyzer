@@ -8,6 +8,7 @@
 const { program } = require('commander');
 const https = require('https');
 const http = require('http');
+const { analyzeHTML } = require('./analyzer');
 
 program
   .name('privacy-analyzer')

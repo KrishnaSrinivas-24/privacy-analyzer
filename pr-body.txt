@@ -1,0 +1,25 @@
+Summary
+- Add basic canvas/fingerprint detection to the extension content script and surface it in the popup (and export).
+- Extract the CLI analyzer to `cli/analyzer.js` and add a minimal unit test at `cli/test/test_analyzer.js`. Update `cli/package.json` to run tests.
+- Add repository `CODE_OF_CONDUCT.md`.
+- Update CI (`.github/workflows/ci.yml`) to explicitly run CLI tests.
+
+Verification
+- Ran CLI unit test locally: `npm --prefix cli test` → all tests passed.
+- Extension changes are defensive: background sets defaults if fields are missing; popup handles missing elements.
+
+Files changed (high level)
+- extension/content.js
+- extension/background.js
+- extension/popup.html
+- extension/popup.js
+- cli/analyzer.js
+- cli/test/test_analyzer.js
+- cli/index.js
+- cli/package.json
+- .github/workflows/ci.yml
+- CODE_OF_CONDUCT.md
+
+Notes
+- Fingerprinting detection is heuristic and may generate false positives; can refine scoring later.
+- Replace contact email in `CODE_OF_CONDUCT.md` before publishing.
